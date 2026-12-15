@@ -186,14 +186,7 @@ function setCopy(id, value) {
   if ($(id).textContent !== value) $(id).textContent = value;
 }
 const acts=[...stage.querySelectorAll('.act')];
-function drawComic() {
-  const still=reduceMotion.matches;
-  const header=document.querySelector('.mast').offsetHeight;
-  const [photo,weigh,alert]=acts.map(act=>{
-    const rect=act.getBoundingClientRect();
-    const h=act.firstElementChild.offsetHeight;
-    return clamp((header-rect.top)/Math.max(1,rect.height-h));
-  });
+function drawComic([photo,weigh,alert], still) {
   const shot=segment(photo,0,.72);
   $('flash').style.opacity = .78 * (1 - clamp(Math.abs(shot - .32) / .09));
   const scan = segment(shot, .34, .8);
@@ -234,17 +227,40 @@ function drawComic() {
   setCopy('copy-3',ending ? '阿杰收到了小林从深圳寄来的箱子。' : needsInvoice ? '清关需要补件。阿杰按通知重拍了整张发票。' : '包裹到了泰国，运单发来运输进度提醒。');
 }
 
+const mast = document.querySelector('.mast');
+let previousComic;
+let previousFlight;
+let previousFlightMotion;
+let previousSection;
 function syncScroll() {
-  fly();
   queued = false;
-  const range = document.documentElement.scrollHeight - innerHeight;
-  progress.style.transform = 'scaleX('+clamp(scrollY / Math.max(1,range))+')';
-  drawComic();
-  const pivot = innerHeight * .54;
-  const current = sections.findLast((entry) => entry.section.getBoundingClientRect().top <= pivot);
-  for (const entry of sections) {
-    if (entry === current) entry.link.setAttribute('aria-current', 'location');
-    else entry.link.removeAttribute('aria-current');
+  const viewportHeight = innerHeight;
+  const header = mast.offsetHeight;
+  const range = document.documentElement.scrollHeight - viewportHeight;
+  const position = scrollY;
+  const current = sections.findLast(({section}) => section.getBoundingClientRect().top <= viewportHeight * .54);
+  const comic = acts.map(act => {
+    const rect = act.getBoundingClientRect();
+    return clamp((header - rect.top) / Math.max(1, rect.height - act.firstElementChild.offsetHeight));
+  });
+  const flight = $('flight').getBoundingClientRect();
+  const flightProgress = clamp((header - flight.top) / Math.max(1, flight.height - sky.offsetHeight));
+
+  progress.style.transform = 'scaleX('+clamp(position / Math.max(1,range))+')';
+  comic.push(reduceMotion.matches);
+  if (!previousComic || comic.some((value,i) => value !== previousComic[i])) {
+    drawComic(comic, reduceMotion.matches);
+    previousComic = comic;
+  }
+  if (flightProgress !== previousFlight || reduceMotion.matches !== previousFlightMotion) {
+    fly(flightProgress);
+    previousFlight = flightProgress;
+    previousFlightMotion = reduceMotion.matches;
+  }
+  if (current !== previousSection) {
+    previousSection?.link.removeAttribute('aria-current');
+    current?.link.setAttribute('aria-current', 'location');
+    previousSection = current;
   }
 }
 function queueScroll() {
@@ -255,6 +271,7 @@ function queueScroll() {
 addEventListener('scroll', queueScroll, { passive: true });
 addEventListener('resize', queueScroll);
 addEventListener('load', queueScroll);
+reduceMotion.addEventListener('change', queueScroll);
 new ResizeObserver(queueScroll).observe(document.querySelector('main'));
 queueScroll();
 
@@ -280,10 +297,17 @@ const vignettes=[
 ];
 const art='<image href="six.png" width="1024" height="1536"/>';
 const outlines=vignettes.map(([x,y,w,h,d],i)=>'<clipPath id="zone'+i+'"><path d="'+d+'"/></clipPath>').join('');
-$('lit').innerHTML='<svg viewBox="0 0 1024 1536" role="img" aria-label="六站国际寄件流程"><defs>'+outlines+'<filter id="soft" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="55"/></filter></defs>'+art+
-'<mask id="darken"><rect width="1024" height="1536" fill="white"/><g fill="black" filter="url(#soft)">'+vignettes.map(([x,y,w,h])=>'<ellipse class="spot" cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" rx="'+w*.56+'" ry="'+h*.56+'"/>').join('')+'</g></mask><rect width="1024" height="1536" mask="url(#darken)" fill="#faf0d9" opacity=".84"/>'+
-vignettes.map((v,i)=>'<path data-hit="'+i+'" fill="transparent" d="'+v[4]+'"/>').join('')+'</svg>';
-const spots=[...document.querySelectorAll('.spot')];
+const lit = $('lit');
+const chain = document.querySelector('.chain');
+const spotlights = vignettes.map(([x,y,w,h]) => {
+  const center = `${100 * (x + w / 2) / 1024}% ${100 * (y + h / 2) / 1536}%`;
+  const radius = `${100 * w * .56 / 1024}% ${100 * h * .56 / 1536}%`;
+  return `<span class="spot" aria-hidden="true" style="--center:${center};--radius:${radius}"></span>`;
+}).join('');
+lit.innerHTML = '<div class="blueprint-art"><img src="six.png" alt="六站国际寄件流程" width="1024" height="1536">'+spotlights+
+'<svg viewBox="0 0 1024 1536"><defs>'+outlines+'</defs>'+
+vignettes.map((v,i)=>'<path data-hit="'+i+'" fill="transparent" d="'+v[4]+'"/>').join('')+'</svg></div>';
+const spots = [...lit.querySelectorAll('.spot')];
 document.querySelectorAll('[data-hit]').forEach((path,i)=>path.onclick=()=>visit(i));
 // Read across the upper row, then follow the plane back along the lower row.
 const motionDetails=[
@@ -302,15 +326,15 @@ vignettes.map(([x,y,w,h],i)=>{
  return '<g transform="translate('+a+' '+b+') scale('+size/w+') translate('+(-x)+' '+(-y)+')"><g clip-path="url(#zone'+i+')" filter="url(#blend6)" class="shot" style="--i:'+i+'">'+art+motionDetails[i]+'</g></g>';
 }).join('')+tracks.map((d,i)=>'<path d="'+d+'" marker-end="url(#arrow6)" class="track" style="--i:'+i+'"/>').join('')+'</svg>';
 
-let stationIndex=0;
+let stationIndex=-1;
 function visit(n){
+ if (n === stationIndex) return;
  stationIndex=n;
  const [x,y,w,h]=vignettes[n];
- $('lit').style.transform='translate('+(-100*(x+w/2)/1024)+'%,'+(-100*(y+h/2)/1536)+'%)';
+ lit.style.transform='translate3d('+(-100*(x+w/2)/1024)+'%,'+(-100*(y+h/2)/1536)+'%,0)';
  stops.forEach((button,i)=>{
    const a=Math.asin((i-n)*.91/Math.max(n,5-n));
-   button.style.left=100*Math.cos(a)+'%';
-   button.style.top=(50+50*Math.sin(a))+'%';
+   button.style.translate = `${100 * Math.cos(a)}cqw ${50 + 50 * Math.sin(a)}cqh`;
  });
 
  const [question,ids]=problems[n];
@@ -331,8 +355,7 @@ stops.forEach((el,i)=>el.onclick=()=>visit(i));
 $('backward').onclick=()=>visit(Math.max(0,stationIndex-1));
 $('forward').onclick=()=>visit((stationIndex+1)%6);
 visit(0);
-const dial=document.querySelector('.chain');
-dial.addEventListener('keydown',event=>{
+chain.addEventListener('keydown',event=>{
  const dir={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[event.key];
  if(!dir)return;
  event.preventDefault();
@@ -340,12 +363,23 @@ dial.addEventListener('keydown',event=>{
  stops[stationIndex].focus({preventScroll:true});
 });
 let firstTouch;
-$('blueprint').addEventListener('touchstart',e=>firstTouch=e.touches[0],{passive:true});
-$('blueprint').addEventListener('touchend',e=>{
- if(!firstTouch)return;
- const dx=e.changedTouches[0].clientX-firstTouch.clientX;
- if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-firstTouch.clientY)*1.5)visit((stationIndex+(dx<0?1:5))%6);
-},{passive:true});
+const blueprint = $('blueprint');
+blueprint.addEventListener('touchstart', event => {
+  firstTouch = event.touches.length === 1 ? event.touches[0] : null;
+}, {passive:true});
+blueprint.addEventListener('touchcancel', () => { firstTouch = null; }, {passive:true});
+blueprint.addEventListener('touchend', event => {
+  const start = firstTouch;
+  firstTouch = null;
+  if (!start) return;
+  const end = [...event.changedTouches].find(touch => touch.identifier === start.identifier);
+  if (!end) return;
+  const dx = end.clientX - start.clientX;
+  const dy = end.clientY - start.clientY;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    visit((stationIndex + (dx < 0 ? 1 : 5)) % 6);
+  }
+}, {passive:true});
 
 const periods = [
   ['2022',20.2,-4.1],['2023',30.7,52],['2024',38.7,26.3],['2025',42.2,8.8],['2026',34.4,0.9]
@@ -383,9 +417,7 @@ const sky = document.querySelector('.sky');
 const circles = [...sky.querySelectorAll('article')];
 const track = $('airRoute');
 const lengthOfRoute = track.getTotalLength();
-function fly(){
-  const box = $('flight').getBoundingClientRect();
-  const t = clamp((document.querySelector('.mast').offsetHeight-box.top)/(box.height-sky.offsetHeight));
+function fly(t){
   const distance = t*lengthOfRoute;
   const point = track.getPointAtLength(distance);
   const tangent = track.getPointAtLength(Math.min(lengthOfRoute,distance+1));
@@ -400,4 +432,3 @@ function fly(){
   sky.querySelector('.takeoff').style.opacity=reduceMotion.matches?0:1-segment(t,.01,.08);
   sky.querySelector('.landing').style.opacity=reduceMotion.matches?1:segment(t,.78,.92);
 }
-fly();

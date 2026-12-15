@@ -48,17 +48,18 @@
 #blueprint::before,#blueprint::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
 #blueprint::before{background:linear-gradient(90deg,var(--night) 0%,#172e27f7 24%,#172e27bb 47%,transparent 72%),radial-gradient(ellipse 36% 62% at 76% 50%,transparent 34%,#16261f55 61%,#131f1be8 99%)}
 #blueprint::after{background:linear-gradient(0deg,#101f1966,transparent 23% 77%,#101f1966)}
-#lit{position:absolute;left:76%;top:50%;width:min(82vw,153svh);background:#fbf6ed;z-index:-2;transition:transform .85s cubic-bezier(.22,.7,.2,1)}
-#lit svg{overflow:visible}
-#lit:before{position:absolute;content:'';inset:-150%;background:#333630;z-index:-1}
-#lit svg{background:#fbf6ed;mask-image:linear-gradient(90deg,transparent,#000 3% 97%,transparent),linear-gradient(180deg,transparent,#000 2% 98%,transparent);mask-composite:intersect}
+#lit{position:absolute;left:76%;top:50%;width:min(82vw,153svh);z-index:-2;transition:transform .5s cubic-bezier(.22,.7,.2,1)}
+.blueprint-art{position:relative;mask-image:linear-gradient(90deg,transparent,#000 7% 93%,transparent),linear-gradient(180deg,transparent,#000 5% 95%,transparent);mask-composite:intersect}
+.blueprint-art img{display:block;width:100%;height:auto}
+.blueprint-art svg,.blueprint-art .spot{position:absolute;inset:0}
+.blueprint-art .spot{pointer-events:none;background:radial-gradient(ellipse var(--radius) at var(--center),transparent 52%,#faf0d985 100%,#faf0d9d6 155%);transition:opacity .23s ease-out}
 #blueprint .atlas{display:block;position:absolute;top:50%;left:6%;width:31%;background:none;transform:translateY(-50%);padding:0;max-width:530px;pointer-events:none}
 .atlas header p,#station,.atlas h4{color:var(--gold)}
 .atlas header h2{font-size:clamp(26px,3.15vw,52px);margin-bottom:2vh;border-bottom:1px solid #f6cf9170;padding-bottom:1.5vh}
 #blueprint .explain{padding:0;pointer-events:auto}
-#blueprint .chain{position:absolute;left:112%;width:37%;height:min(67svh,43vw);min-height:400px;top:50%;transform:translateY(-50%);pointer-events:auto}
+#blueprint .chain{position:absolute;left:112%;width:37%;height:min(67svh,43vw);min-height:400px;container-type:size;top:50%;transform:translateY(-50%);pointer-events:auto}
 #blueprint .chain svg{inset:0;width:100%;height:100%;opacity:.75}
-#blueprint .chain button{left:0;top:0;flex-direction:row-reverse;transform:translate(calc(-100% + .55em),-50%);font-size:clamp(13px,1.15vw,20px);transition:left .76s,top .76s,color .4s;min-height:36px;color:#f9e8c9;text-shadow:0 1px 4px #10231c}
+#blueprint .chain button{left:0;top:0;flex-direction:row-reverse;transform:translate(calc(-100% + .55em),-50%);font-size:clamp(13px,1.15vw,20px);transition:translate .5s cubic-bezier(.22,.7,.2,1),color .23s;min-height:36px;color:#f9e8c9;text-shadow:0 1px 4px #10231c}
 #blueprint .chain b{width:1.1em;font-size:inherit;color:transparent;text-shadow:none;border:1px solid var(--gold);background:#213a30}
 #blueprint .chain strong{font-weight:400}
 #blueprint .chain button[aria-pressed=true] strong{font-weight:700;color:var(--gold);transform:scale(1.13);transform-origin:right}
@@ -80,13 +81,12 @@
 #lit{width:min(114vw,1000px);top:calc(103px + clamp(132.5px,34vw,192.5px));left:74%}
 #blueprint:before{background:linear-gradient(90deg,#172e27 0%,#172e27b5 30%,transparent 60%),linear-gradient(#172e27 0%,transparent 145px,transparent clamp(300px,65vw,400px),#172e27 calc(132px + clamp(265px,68vw,385px)))}
 }
-@media(prefers-reduced-motion:reduce){#lit,#blueprint .chain button{transition:none}}
+@media(prefers-reduced-motion:reduce){#lit,#blueprint .chain button,.blueprint-art .spot{transition:none}}
 .lorry:before{bottom:4.35cqw;height:2.1cqw}
 .axles i{bottom:1.12cqw}
 .lorry:after{bottom:0;height:1.12cqw}
 .cab{margin-bottom:-4.75%}
 #blueprint .chain button{padding:0;min-height:30px}
-#lit svg{mask-image:linear-gradient(90deg,transparent,#000 7% 93%,transparent),linear-gradient(180deg,transparent,#000 5% 95%,transparent)}
 @media(max-width:860px){.lorry:before{bottom:41px;height:20px}.axles i{bottom:11px}.lorry:after{height:10px}.cab{margin-bottom:-45px}.highway:after{content:'左右滑动，查看四个寄件渠道　↔';display:block;position:sticky;left:0;font-size:12px;color:var(--muted);padding:8px 0}}
 @media(max-width:900px){#blueprint .chain button{min-height:24px}}
 
@@ -108,10 +108,9 @@
 .orbits article:after{content:'';position:absolute;inset:2px -3px -2px 2px;border-radius:50%;border:1px solid var(--ink6);filter:url(#pencil);opacity:.62;pointer-events:none}
 .orbits h3{color:var(--ink6);font-family:var(--serif);margin:.12em 0 .4em}
 .orbits p{text-wrap:pretty}
-#blueprint{--gold:#a44128;--night:var(--paper);color:#233e32;background:var(--paper)}
+#blueprint{touch-action:pan-y pinch-zoom;--gold:#a44128;--night:var(--paper);color:#233e32;background:#f7f3e9}
 #blueprint:before{background:linear-gradient(90deg,#f7f3e9 12%,#f7f3e9f5 34%,#f7f3e9bb 52%,transparent 69%)}
 #blueprint:after{background:radial-gradient(ellipse 35% 57% at 76% 50%,transparent 45%,#f7f3e955 74%,#f7f3e9aa)}
-#lit:before{background:#f7f3e9}
 #blueprint .chain path{stroke:#507a62}
 #blueprint .chain button{color:#375745;text-shadow:0 0 5px var(--paper)}
 #blueprint .chain b{border-color:#476a56;background:var(--paper)}
